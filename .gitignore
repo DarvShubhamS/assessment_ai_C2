@@ -1,0 +1,10 @@
+node_modules/
+data/
+logs/
+.env
+.DS_Store
+debug.mts
+
+# The test questions come from the assessment answer key, so they are kept out of the public repo.
+eval/questions.ts
+eval/results.json

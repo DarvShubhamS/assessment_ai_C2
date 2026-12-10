@@ -1,0 +1,44 @@
+{
+  "name": "secure-knowledge-assistant",
+  "version": "1.0.0",
+  "description": "Secure Knowledge Assistant: RAG with access control, MCP server, LangGraph agent",
+  "scripts": {
+    "ingest": "tsx src/ingest.ts",
+    "start": "tsx src/server.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx eval/run-eval.ts",
+    "eval:experiments": "tsx eval/experiments.ts",
+    "demo": "tsx demo.ts",
+    "graph": "tsx src/agent.ts",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.7.8",
+    "@langchain/ollama": "^1.3.2",
+    "@langchain/pgvector": "^0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "js-yaml": "^5.6.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true
+  }
+}

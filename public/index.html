@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure Knowledge Assistant</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h2 { margin-bottom: 4px; }
+  label { display: block; margin-top: 16px; font-weight: bold; }
+  select, input { width: 100%; padding: 8px; margin-top: 6px; font-size: 16px; box-sizing: border-box; }
+  button { margin-top: 16px; padding: 9px 22px; font-size: 16px; cursor: pointer; }
+  #status { margin-top: 24px; color: #666; }
+  #answer { white-space: pre-wrap; font-size: 17px; line-height: 1.5; }
+  #sources { color: #444; }
+</style>
+</head>
+<body>
+  <h2>Secure Knowledge Assistant</h2>
+  <div>Ask a question about the company documents.</div>
+
+  <form id="form">
+    <label for="key">API key</label>
+    <input id="key" type="text" placeholder="paste your API key" autocomplete="off">
+
+    <label for="question">Question</label>
+    <input id="question" type="text" maxlength="1000" autocomplete="off" required>
+
+    <button id="ask" type="submit">Ask</button>
+  </form>
+
+  <div id="status"></div>
+  <p id="answer"></p>
+  <ul id="sources"></ul>
+
+<script>
+  const el = (id) => document.getElementById(id);
+
+  el("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const key = el("key").value.trim();
+    el("status").textContent = "Thinking...";
+    el("answer").textContent = "";
+    el("sources").replaceChildren();
+    el("ask").disabled = true;
+
+    const started = Date.now();
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: key ? { "Content-Type": "application/json", "X-API-Key": key } : { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: el("question").value }),
+    });
+    const data = await response.json();
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    el("ask").disabled = false;
+
+    if (!response.ok) {
+      el("status").textContent = "Error " + response.status + " (" + seconds + " s)";
+      el("answer").textContent = data.error;
+      return;
+    }
+    el("status").textContent = data.outcome + " (" + seconds + " s)";
+    el("answer").textContent = data.answer.split("\n\nSources:")[0];
+    for (const c of data.citations) {
+      const item = document.createElement("li");
+      const section = c.subsection ? c.section + " > " + c.subsection : c.section;
+      item.textContent = c.title + " - " + section + " (version " + c.version + ", " + c.date + ")";
+      el("sources").append(item);
+    }
+  });
+</script>
+</body>
+</html>

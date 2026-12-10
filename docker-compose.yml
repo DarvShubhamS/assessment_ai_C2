@@ -1,0 +1,59 @@
+# docker compose up  ->  API and MCP server on http://localhost:8000
+services:
+  # PostgreSQL with the pgvector extension: stores the chunks and their vectors.
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: knowledge
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "knowledge"]
+      interval: 3s
+      retries: 20
+
+  # The local model server (chat model and embedding model).
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  # One-off job: downloads the two models the first time (about 5 GB), then exits.
+  models:
+    image: ollama/ollama
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull ${LLM_MODEL:-qwen2.5:7b} && ollama pull ${EMBED_MODEL:-nomic-embed-text}"]
+
+  # The assistant: POST /ask and the MCP server at /mcp.
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      models:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/knowledge
+      OLLAMA_BASE_URL: http://ollama:11434
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      # Optional: step-by-step traces in LangSmith (see README).
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./logs:/srv/logs
+
+volumes:
+  pgdata:
+  ollama:
